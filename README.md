@@ -82,8 +82,8 @@ asks for. Everything else is yours to arrange.
 | `progress.json` | written atomically to the checkpoint folder by `report_progress` |
 | predict | reads `--items`, builds the prepared rows, calls your `predict`, and writes one label document per item to `labels.jsonl` (`trainingobjects.label/1.1`), with scores for a choice |
 
-Prepared rows at prediction time come from `items.csv` in the items folder when the platform
-writes one (the items prepared by the training's own recipe, laid out like `train.csv`); otherwise
+Prepared rows at prediction time come from `prepared.csv` in the items folder, which the platform
+writes for a `csv` model (the items prepared by the training's own recipe, in `train.csv`'s columns, answers empty); otherwise
 the kit replays the saved `recipe.json` and `fitted.json` with the platform's recipe library
 (`recipes`) when the job carries it. The two give identical labels on every fixture here.
 

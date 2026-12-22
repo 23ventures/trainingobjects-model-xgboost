@@ -163,7 +163,7 @@ def test_predict_without_prepared_items_needs_the_recipe_library(tmp_path):
     model_dir = train(tmp_path, "house-prices", args=FAST)
     items = tmp_path / "items"
     shutil.copytree(FIXTURES / "house-prices" / "items", items)
-    (items / "items.csv").unlink()
+    (items / "prepared.csv").unlink()
     found, _ = predict(tmp_path, model_dir, items)
     try:
         import recipes  # noqa: F401 - the platform's library, on PYTHONPATH in its own checkout

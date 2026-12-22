@@ -285,7 +285,10 @@ def read_dataset(folder: Path) -> Dataset:
 
 # --- Items to predict --------------------------------------------------------------------------
 
-ITEMS_CSV = "items.csv"
+# What the platform writes beside items.jsonl for a `dataFormat: csv` model: the same items
+# prepared by the training's recipe and fitted state, in the columns train.csv had (the item id
+# first, the answer columns present but empty).
+ITEMS_CSV = "prepared.csv"
 
 
 def read_items(folder: Path) -> tuple[dict, list[dict]]:
@@ -297,17 +300,18 @@ def read_items(folder: Path) -> tuple[dict, list[dict]]:
 def prepared_items(
     items_dir: Path, model_dir: Path, schema: dict, items: list[dict]
 ) -> pandas.DataFrame:
-    """The items' prepared cells, one row per item in `items`' order. From `items.csv` when the
-    platform wrote one (the items prepared by the training's recipe, laid out as a split's CSV);
+    """The items' prepared cells, one row per item in `items`' order. From `prepared.csv` when
+    the platform wrote one (the items prepared by the training's recipe, laid out as train.csv);
     else by the platform's recipe library, replaying the recipe and fitted state the training
     saved beside the model."""
     if not items:
         return pandas.DataFrame()
     if (items_dir / ITEMS_CSV).is_file():
         cells = read_cells(items_dir / ITEMS_CSV)
-        if ID_COLUMN not in cells.columns:
-            raise SystemExit(f"{ITEMS_CSV} has no {ID_COLUMN} column")
-        by_id = {item_id: n for n, item_id in enumerate(cells[ID_COLUMN])}
+        if cells.columns.empty:
+            raise SystemExit(f"{ITEMS_CSV} has no columns")
+        # The item id leads, as `item_id` in train.csv; read the first column whatever its name.
+        by_id = {str(item_id): n for n, item_id in enumerate(cells.iloc[:, 0])}
         order = []
         for item in items:
             item_id = str(item["ref"]["id"])

@@ -8,7 +8,8 @@ was given) and run:
 The fixture holds the first rows of each split (for a choice answer, up to half of each split per
 option, so val has every class), the matching label documents, `schema.json`, `recipe.json` and
 `fitted.json` unchanged, and `items/`: the test split as a prediction is given it (`schema.json`,
-`items.jsonl`) plus `items.csv`, those items prepared by the recipe as a split's CSV is.
+`items.jsonl`) plus `prepared.csv`, those items prepared by the recipe in train.csv's columns, answers
+empty, as the platform hands a prediction (TRA-169).
 """
 
 import argparse
@@ -88,11 +89,11 @@ def main() -> None:
             ),
             encoding="utf-8",
         )
-        given = [c for c in header if c.split("=")[0].split("__")[0] not in answers]
-        with (items / "items.csv").open("w", newline="", encoding="utf-8") as file:
-            writer = csv.DictWriter(file, given, lineterminator="\n", extrasaction="ignore")
+        emptied = [c for c in header if c.split("=")[0].split("__")[0] in answers]
+        with (items / "prepared.csv").open("w", newline="", encoding="utf-8") as file:
+            writer = csv.DictWriter(file, header, lineterminator="\n")
             writer.writeheader()
-            writer.writerows(rows)
+            writer.writerows({**row, **{c: "" for c in emptied}} for row in rows)
 
 
 if __name__ == "__main__":

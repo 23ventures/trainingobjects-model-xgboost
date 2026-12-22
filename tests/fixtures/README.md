@@ -4,8 +4,8 @@ Each folder is a small cut of a real TrainingObjects table preparation, in exact
 training job finds in `SM_CHANNEL_DATASET` (model spec §3.2, `dataFormat: csv`): `train.csv`,
 `val.csv`, `test.csv` (prepared columns after `item_id`), the matching label documents
 `<split>.jsonl`, and `schema.json`, `recipe.json`, `fitted.json`. `items/` is the test split as
-a prediction is given it (`schema.json`, `items.jsonl`), plus `items.csv`: those items prepared by
-the training's recipe, laid out as a split's CSV.
+a prediction is given it (`schema.json`, `items.jsonl`), plus `prepared.csv`: those items prepared
+by the training's recipe in train.csv's columns, the answers empty, as the platform hands them.
 
 | Folder | From | Answer |
 | --- | --- | --- |
