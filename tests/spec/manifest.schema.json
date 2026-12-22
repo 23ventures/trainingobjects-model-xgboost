@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trainingobjects.com/spec/model/1.1",
+  "title": "TrainingObjects model manifest 1.1",
+  "description": "Structure only (rules MAN-01, MAN-02 and MAN-03). Every other rule is in README.md section 6.",
+  "type": "object",
+  "required": ["spec", "name", "description", "licence", "accepts", "dataFormat", "entrypoints", "compute"],
+  "properties": {
+    "spec": { "enum": ["trainingobjects.model/1.0", "trainingobjects.model/1.1"] },
+    "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$", "$ref": "#/$defs/oneLine" },
+    "description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "licence": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "accepts": { "$ref": "#/$defs/accepts" },
+    "dataFormat": { "enum": ["labels", "yolo", "image_folder", "csv", "jsonl"] },
+    "entrypoints": {
+      "type": "object",
+      "required": ["train", "predict"],
+      "properties": {
+        "train": { "$ref": "#/$defs/script" },
+        "predict": { "$ref": "#/$defs/script" }
+      },
+      "additionalProperties": false
+    },
+    "hyperparameters": {
+      "type": "object",
+      "maxProperties": 50,
+      "propertyNames": { "pattern": "^(?!sagemaker_|model_dir$)[a-z][a-z0-9_]{0,63}$", "$ref": "#/$defs/oneLine" },
+      "additionalProperties": { "$ref": "#/$defs/hyperparameter" }
+    },
+    "compute": {
+      "type": "object",
+      "required": ["gpu", "instanceTypes"],
+      "properties": {
+        "gpu": { "enum": ["required", "preferred", "none"] },
+        "instanceTypes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^ml\\.[a-z0-9-]+\\.[a-z0-9]+$", "$ref": "#/$defs/oneLine" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "requires": {
+      "description": "What the model needs its data prepared as (section 3.6). Each property left out takes its default.",
+      "type": "object",
+      "properties": {
+        "missing": { "enum": ["allowed", "not_allowed"] },
+        "numbers": { "enum": ["raw", "scaled"] },
+        "categories": { "enum": ["native", "one_hot", "ordinal"] },
+        "text": { "enum": ["drop", "counts", "raw"] },
+        "image": {
+          "type": "object",
+          "properties": {
+            "inputSize": { "type": "integer", "minimum": 1, "maximum": 8192 },
+            "normalise": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        "textItem": {
+          "type": "object",
+          "properties": { "maxLength": { "type": "integer", "minimum": 1, "maximum": 1000000 } },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$comment": "MAN-03: what each data format can carry. Version 1.1 added requires, so a manifest naming it says 1.1.",
+  "allOf": [
+    {
+      "if": { "required": ["requires"] },
+      "then": { "properties": { "spec": { "const": "trainingobjects.model/1.1" } } }
+    },
+    {
+      "if": { "properties": { "dataFormat": { "const": "yolo" } }, "required": ["dataFormat"] },
+      "then": { "properties": { "accepts": { "properties": {
+        "itemType": { "const": "image" },
+        "marks": { "items": { "const": "box" } },
+        "fields": false
+      } } } }
+    },
+    {
+      "if": { "properties": { "dataFormat": { "const": "image_folder" } }, "required": ["dataFormat"] },
+      "then": { "properties": { "accepts": { "properties": {
+        "itemType": { "const": "image" },
+        "marks": false,
+        "fields": { "items": { "const": "single_select" } }
+      } } } }
+    },
+    {
+      "if": { "properties": { "dataFormat": { "const": "csv" } }, "required": ["dataFormat"] },
+      "then": { "properties": { "accepts": { "properties": { "itemType": { "const": "table_row" } } } } }
+    },
+    {
+      "if": { "properties": { "dataFormat": { "const": "jsonl" } }, "required": ["dataFormat"] },
+      "then": { "properties": { "accepts": { "properties": { "itemType": { "const": "text" } } } } }
+    }
+  ],
+  "$defs": {
+    "oneLine": {
+      "$comment": "Python's re lets a closing $ match before a trailing newline, which ECMA 262 does not, so every anchored pattern here also refuses a newline anywhere.",
+      "not": { "pattern": "\\n" }
+    },
+    "script": {
+      "$comment": "A Python file inside the model's folder: relative, with no '..' segment.",
+      "type": "string",
+      "maxLength": 255,
+      "$ref": "#/$defs/oneLine",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*\\.py$"
+    },
+    "shape": { "enum": ["box", "polygon", "mask", "span", "track", "interval"] },
+    "fieldType": {
+      "enum": ["single_select", "multi_select", "integer", "number", "text", "boolean", "date", "object", "list"]
+    },
+    "accepts": {
+      "type": "object",
+      "required": ["itemType"],
+      "anyOf": [{ "required": ["marks"] }, { "required": ["fields"] }],
+      "properties": {
+        "itemType": { "enum": ["image", "video", "text", "table_row", "record"] },
+        "marks": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/shape" } },
+        "fields": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/fieldType" } }
+      },
+      "additionalProperties": false,
+      "$comment": "MAN-02: the shapes an item type allows, as schema-spec rule SCH-06.",
+      "allOf": [
+        { "if": { "properties": { "itemType": { "const": "image" } } },
+          "then": { "properties": { "marks": { "items": { "enum": ["box", "polygon", "mask"] } } } } },
+        { "if": { "properties": { "itemType": { "const": "video" } } },
+          "then": { "properties": { "marks": { "items": { "enum": ["track", "interval"] } } } } },
+        { "if": { "properties": { "itemType": { "enum": ["text", "record"] } } },
+          "then": { "properties": { "marks": { "items": { "const": "span" } } } } },
+        { "if": { "properties": { "itemType": { "const": "table_row" } } },
+          "then": { "properties": { "marks": false } } }
+      ]
+    },
+    "hyperparameter": {
+      "type": "object",
+      "required": ["type", "default"],
+      "properties": {
+        "type": { "enum": ["integer", "number", "boolean", "choice"] },
+        "label": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "description": { "type": "string", "maxLength": 2000 }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "type": { "const": "integer" },
+            "label": true, "description": true,
+            "default": { "type": "integer" },
+            "minimum": { "type": "integer" },
+            "maximum": { "type": "integer" },
+            "multipleOf": { "type": "integer", "minimum": 1 }
+          },
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "number" },
+            "label": true, "description": true,
+            "default": { "type": "number" },
+            "minimum": { "type": "number" },
+            "maximum": { "type": "number" },
+            "multipleOf": { "type": "number", "exclusiveMinimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "boolean" },
+            "label": true, "description": true,
+            "default": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "required": ["choices"],
+          "properties": {
+            "type": { "const": "choice" },
+            "label": true, "description": true,
+            "default": { "type": "string" },
+            "choices": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1, "maxLength": 255 }
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

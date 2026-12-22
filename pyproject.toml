@@ -1,0 +1,20 @@
+# Makes the kit installable on its own (pip install "git+https://github.com/23ventures/trainingobjects-model-xgboost@<commit>")
+# for a model folder that would rather not vendor it. The model itself needs none of this.
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trainingobjects-kit"
+version = "0.1.0"
+description = "Write fit and predict; the kit meets the TrainingObjects model specification."
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = ["numpy>=1.26", "pandas>=2.1", "PyYAML>=6"]
+
+[tool.setuptools]
+packages = ["trainingobjects_kit"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trainingobjects.com/spec/model/1.0/metrics",
+  "title": "metrics.json of a TrainingObjects model 1.0",
+  "description": "Structure only (rule OUT-01). Unique keys are rule OUT-02, in README.md section 6.",
+  "type": "array",
+  "minItems": 1,
+  "maxItems": 50,
+  "items": {
+    "type": "object",
+    "required": ["key", "label", "value", "higherIsBetter"],
+    "properties": {
+      "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$", "not": { "pattern": "\\n" } },
+      "label": { "type": "string", "minLength": 1, "maxLength": 255 },
+      "value": { "type": "number" },
+      "higherIsBetter": { "type": "boolean" }
+    },
+    "additionalProperties": false
+  }
+}

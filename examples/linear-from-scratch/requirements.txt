@@ -1,0 +1,4 @@
+# The kit's own; the model needs nothing else.
+numpy==2.4.6
+pandas==3.1.2
+PyYAML==6.0.5

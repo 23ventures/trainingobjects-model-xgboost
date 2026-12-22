@@ -1,0 +1,29 @@
+spec: trainingobjects.model/1.1
+name: linear-from-scratch
+description: >-
+  Linear least squares written in plain NumPy, predicting a table row's first answered number.
+  An example of wrapping any code with the trainingobjects_kit.
+licence: MIT
+accepts:
+  itemType: table_row
+  fields: [number, integer]
+dataFormat: csv
+entrypoints:
+  train: train.py
+  predict: predict.py
+hyperparameters:
+  ridge:
+    type: number
+    label: Ridge penalty
+    description: Weight on the coefficients' squares; keeps collinear columns solvable.
+    default: 1.0
+    minimum: 0.0
+    maximum: 1000.0
+compute:
+  gpu: none
+  instanceTypes: [ml.c4.2xlarge]
+requires:
+  missing: not_allowed
+  numbers: scaled
+  categories: one_hot
+  text: drop

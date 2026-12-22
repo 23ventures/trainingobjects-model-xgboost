@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trainingobjects.com/spec/label/1.1",
+  "title": "TrainingObjects label document 1.1",
+  "description": "Structure only (rule LBL-01). Checking a label against its schema is README.md section 5.2.",
+  "type": "object",
+  "required": ["spec", "schema", "item"],
+  "properties": {
+    "spec": { "enum": ["trainingobjects.label/1.0", "trainingobjects.label/1.1"] },
+    "schema": {
+      "type": "object",
+      "required": ["version"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "version": { "type": "integer", "minimum": 1 }
+      },
+      "anyOf": [{ "required": ["id"] }, { "required": ["name"] }],
+      "additionalProperties": false
+    },
+    "item": { "$ref": "#/$defs/item" },
+    "source": {
+      "$comment": "Who made the label; a person when left out (README 4.6).",
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["person", "model"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "version": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "additionalProperties": false,
+      "if": { "properties": { "type": { "const": "model" } } },
+      "then": { "required": ["name"] },
+      "else": { "not": { "anyOf": [{ "required": ["name"] }, { "required": ["version"] }] } }
+    },
+    "description": { "type": ["string", "null"], "maxLength": 2000 },
+    "fields": { "$ref": "#/$defs/answers" },
+    "scores": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/key" },
+      "additionalProperties": { "$ref": "#/$defs/score" }
+    },
+    "marks": { "type": "array", "items": { "$ref": "#/$defs/mark" } },
+    "relations": { "type": "array", "items": { "$ref": "#/$defs/relation" } }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+    "size": { "type": "integer", "minimum": 1 },
+    "coordinate": { "type": "number", "minimum": 0 },
+
+    "answer": {
+      "$comment": "Any answer's shape. Which shape a field takes needs the schema, so it is LBL-06.",
+      "anyOf": [
+        { "type": ["string", "number", "boolean", "null"] },
+        { "type": "array", "items": { "$ref": "#/$defs/answer" } },
+        { "$ref": "#/$defs/answers" }
+      ]
+    },
+    "answers": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/key" },
+      "additionalProperties": { "$ref": "#/$defs/answer" }
+    },
+
+    "item": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": { "const": "image" },
+            "ref": { "$ref": "#/$defs/ref" },
+            "values": { "$ref": "#/$defs/answers" },
+            "width": { "$ref": "#/$defs/size" },
+            "height": { "$ref": "#/$defs/size" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "anyOf": [{ "required": ["frameCount"] }, { "required": ["ref"] }],
+          "properties": {
+            "type": { "const": "video" },
+            "ref": { "$ref": "#/$defs/ref" },
+            "values": { "$ref": "#/$defs/answers" },
+            "frameCount": { "$ref": "#/$defs/size" },
+            "fps": { "type": "number", "exclusiveMinimum": 0 },
+            "width": { "$ref": "#/$defs/size" },
+            "height": { "$ref": "#/$defs/size" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "anyOf": [{ "required": ["text"] }, { "required": ["ref"] }],
+          "properties": {
+            "type": { "const": "text" },
+            "ref": { "$ref": "#/$defs/ref" },
+            "values": { "$ref": "#/$defs/answers" },
+            "text": { "type": "string" },
+            "tokens": { "type": "array", "items": { "$ref": "#/$defs/range" } }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "anyOf": [{ "required": ["parts"] }, { "required": ["ref"] }],
+          "properties": {
+            "type": { "const": "record" },
+            "ref": { "$ref": "#/$defs/ref" },
+            "values": { "$ref": "#/$defs/answers" },
+            "parts": {
+              "type": "object",
+              "propertyNames": { "$ref": "#/$defs/key" },
+              "additionalProperties": { "$ref": "#/$defs/part" }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": { "const": "table_row" },
+            "ref": { "$ref": "#/$defs/ref" },
+            "values": { "$ref": "#/$defs/answers" },
+            "row": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "score": { "type": "number", "minimum": 0, "maximum": 1 },
+    "part": {
+      "$comment": "One part of a record: a text, with tokens of its own as a text item's.",
+      "type": "object",
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string" },
+        "tokens": { "type": "array", "items": { "$ref": "#/$defs/range" } }
+      },
+      "additionalProperties": false
+    },
+    "ref": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "file": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "row": { "type": "integer", "minimum": 0 },
+        "line": { "type": "integer", "minimum": 1 }
+      },
+      "anyOf": [{ "required": ["id"] }, { "required": ["file"] }],
+      "additionalProperties": false
+    },
+    "range": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "integer", "minimum": 0 }
+      ],
+      "minItems": 2,
+      "items": false
+    },
+
+    "box": {
+      "type": "object",
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": { "$ref": "#/$defs/coordinate" },
+        "y": { "$ref": "#/$defs/coordinate" },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "point": {
+      "type": "array",
+      "prefixItems": [{ "$ref": "#/$defs/coordinate" }, { "$ref": "#/$defs/coordinate" }],
+      "minItems": 2,
+      "items": false
+    },
+    "polygon": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/point" } }
+    },
+    "mask": {
+      "type": "object",
+      "required": ["size", "counts"],
+      "properties": {
+        "size": {
+          "type": "array",
+          "prefixItems": [{ "$ref": "#/$defs/size" }, { "$ref": "#/$defs/size" }],
+          "minItems": 2,
+          "items": false
+        },
+        "counts": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 0 } }
+      },
+      "additionalProperties": false
+    },
+    "span": {
+      "type": "object",
+      "required": ["start", "end"],
+      "properties": {
+        "part": { "$ref": "#/$defs/key" },
+        "start": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 1 },
+        "text": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "interval": {
+      "$comment": "On the item's time axis, start inclusive and end exclusive; the axis's unit and bounds are LBL-27.",
+      "type": "object",
+      "required": ["start", "end"],
+      "properties": {
+        "start": { "type": "number", "minimum": 0 },
+        "end": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "track": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["frame"],
+        "properties": {
+          "frame": { "type": "integer", "minimum": 0 },
+          "outside": { "type": "boolean" },
+          "box": { "$ref": "#/$defs/box" },
+          "fields": { "$ref": "#/$defs/answers" }
+        },
+        "additionalProperties": false,
+        "$comment": "A keyframe marked outside has no box and no answers; every other frame has a box.",
+        "if": { "properties": { "outside": { "const": true } }, "required": ["outside"] },
+        "then": { "not": { "anyOf": [{ "required": ["box"] }, { "required": ["fields"] }] } },
+        "else": { "required": ["box"] }
+      }
+    },
+
+    "mark": {
+      "type": "object",
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "type": { "$ref": "#/$defs/key" },
+        "class": {
+          "type": "object",
+          "required": ["field", "value"],
+          "properties": {
+            "field": { "$ref": "#/$defs/key" },
+            "value": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "synonym": { "type": "string", "minLength": 1, "maxLength": 255 }
+          },
+          "additionalProperties": false
+        },
+        "score": { "$ref": "#/$defs/score" },
+        "fields": { "$ref": "#/$defs/answers" },
+        "box": { "$ref": "#/$defs/box" },
+        "polygon": { "$ref": "#/$defs/polygon" },
+        "mask": { "$ref": "#/$defs/mask" },
+        "span": { "$ref": "#/$defs/span" },
+        "track": { "$ref": "#/$defs/track" },
+        "interpolate": { "enum": ["none", "linear"] },
+        "interval": { "$ref": "#/$defs/interval" }
+      },
+      "dependentRequired": { "interpolate": ["track"] },
+      "additionalProperties": false,
+      "$comment": "Exactly one geometry. Whether it is the right one for the mark's type is LBL-12.",
+      "oneOf": [
+        { "required": ["box"] },
+        { "required": ["polygon"] },
+        { "required": ["mask"] },
+        { "required": ["span"] },
+        { "required": ["track"] },
+        { "required": ["interval"] }
+      ]
+    },
+
+    "relation": {
+      "type": "object",
+      "required": ["id", "type", "from", "to"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "type": { "$ref": "#/$defs/key" },
+        "from": { "$ref": "#/$defs/id" },
+        "to": { "$ref": "#/$defs/id" },
+        "fields": { "$ref": "#/$defs/answers" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trainingobjects.com/spec/model/1.0/progress",
+  "title": "progress.json of a TrainingObjects model 1.0",
+  "description": "Structure only (rule OUT-01).",
+  "type": "object",
+  "required": ["epoch", "secondsPerEpoch"],
+  "properties": {
+    "epoch": { "type": "integer", "minimum": 1 },
+    "secondsPerEpoch": { "type": "number", "minimum": 0 }
+  },
+  "additionalProperties": false
+}

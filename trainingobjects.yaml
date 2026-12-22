@@ -1,0 +1,107 @@
+spec: trainingobjects.model/1.1
+name: xgboost
+description: >-
+  XGBoost gradient-boosted trees on a table row's given values, with native handling of missing
+  values and of choices. Predicts the schema's first answered field: a number such as a house's
+  sale price, or a choice such as whether a customer subscribes. The reference outside model for
+  TrainingObjects, built on the trainingobjects_kit.
+licence: MIT
+accepts:
+  itemType: table_row
+  fields: [number, integer, single_select]
+dataFormat: csv
+entrypoints:
+  train: train.py
+  predict: predict.py
+hyperparameters:
+  trees:
+    type: integer
+    label: Trees
+    description: The most boosting rounds; early stopping may use fewer.
+    default: 500
+    minimum: 10
+    maximum: 5000
+  learning_rate:
+    type: number
+    label: Learning rate
+    default: 0.05
+    minimum: 0.001
+    maximum: 1.0
+  max_depth:
+    type: integer
+    label: Deepest tree
+    default: 6
+    minimum: 1
+    maximum: 16
+  min_child_weight:
+    type: number
+    label: Smallest leaf weight
+    description: The least total weight a leaf may hold; higher is more conservative.
+    default: 1.0
+    minimum: 0.0
+    maximum: 100.0
+  subsample:
+    type: number
+    label: Row sample
+    description: The share of rows each tree sees.
+    default: 1.0
+    minimum: 0.1
+    maximum: 1.0
+  colsample_bytree:
+    type: number
+    label: Column sample
+    description: The share of columns each tree sees.
+    default: 1.0
+    minimum: 0.1
+    maximum: 1.0
+  reg_lambda:
+    type: number
+    label: L2 regularisation
+    default: 1.0
+    minimum: 0.0
+    maximum: 100.0
+  reg_alpha:
+    type: number
+    label: L1 regularisation
+    default: 0.0
+    minimum: 0.0
+    maximum: 100.0
+  gamma:
+    type: number
+    label: Smallest split gain
+    default: 0.0
+    minimum: 0.0
+    maximum: 100.0
+  max_cat_to_onehot:
+    type: integer
+    label: One-hot below
+    description: A choice with fewer categories than this is split one category at a time.
+    default: 4
+    minimum: 1
+    maximum: 64
+  early_stopping_rounds:
+    type: integer
+    label: Early stopping rounds
+    description: Stop when the val score has not improved for this many rounds; 0 never stops early.
+    default: 50
+    minimum: 0
+    maximum: 1000
+  class_weights:
+    type: boolean
+    label: Use class weights
+    description: Weight rows by the recipe's class weights, when its recipe made them.
+    default: true
+  seed:
+    type: integer
+    label: Seed
+    default: 0
+    minimum: 0
+    maximum: 2147483647
+compute:
+  gpu: none
+  instanceTypes: [ml.c4.2xlarge]
+requires:
+  missing: allowed
+  numbers: raw
+  categories: native
+  text: drop
